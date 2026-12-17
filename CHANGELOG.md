@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-12-17
 
 - New tool `CleanedWebApiFilters` (`cleanedweb_api_filters`): reads an endpoint's category filters (keys, kinds, allowed values, ranges, dependencies) so the agent can pass `input={"filters": ...}` to `cleanedweb_run_api`. Free. A refusal surfaces the valid keys or nearest values.
 - New tool `CleanedWebRunChanges` (`cleanedweb_run_changes`): what is new, changed or removed in a finished run since an earlier run of the same API; answers `baseline: true` when there is no earlier run.

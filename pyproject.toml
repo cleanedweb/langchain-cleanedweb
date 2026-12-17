@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "langchain-cleanedweb"
-version = "0.1.0"
+version = "0.2.0"
 description = "LangChain tools and toolkit for CleanedWeb: find, read and run maintained REST APIs that return structured records from public websites."
 readme = "README.md"
 license = "MIT"
