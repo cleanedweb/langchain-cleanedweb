@@ -44,7 +44,8 @@ FILTERS_DESCRIPTION = (
     "Read the category filters of a CleanedWeb API endpoint: the subcategories and, for each filter, its "
     "`key`, `kind` (list, tree, toggle, range, text), allowed `values` with counts, range bounds and "
     "`depends_on`. Use it BEFORE cleanedweb_run_api when the endpoint's inputs include filters "
-    '(cleanedweb_find_api marks those), then pass the choices as `input={"filters": {key: value}}` to '
+    "(cleanedweb_get_api lists a `filters` input), then pass the choices as "
+    '`input={"filters": {key: value}}` to '
     'cleanedweb_run_api. A value may be a code or a label; use a list for several, `{"min": 1, '
     '"max": 5}` for a range and `true` for a toggle. Give `search` words to suggest categories, '
     "`category` (a value from an earlier call) to go deeper, and `filters` (choices so far) to fill in "
