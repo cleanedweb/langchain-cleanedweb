@@ -6,7 +6,13 @@ from typing import Any, Dict, Tuple, Type
 
 from langchain_tests.unit_tests import ToolsUnitTests
 
-from langchain_cleanedweb import CleanedWebFindAPI, CleanedWebGetAPI, CleanedWebRunAPI
+from langchain_cleanedweb import (
+    CleanedWebApiFilters,
+    CleanedWebFindAPI,
+    CleanedWebGetAPI,
+    CleanedWebRunAPI,
+    CleanedWebRunChanges,
+)
 
 
 class _Env:
@@ -47,3 +53,23 @@ class TestRunAPIUnit(_Env, ToolsUnitTests):
     @property
     def tool_invoke_params_example(self) -> Dict[str, Any]:
         return {"api_id": "a", "endpoint_id": "e", "input": {}, "max_items": 5}
+
+
+class TestApiFiltersUnit(_Env, ToolsUnitTests):
+    @property
+    def tool_constructor(self) -> Type[CleanedWebApiFilters]:
+        return CleanedWebApiFilters
+
+    @property
+    def tool_invoke_params_example(self) -> Dict[str, Any]:
+        return {"api_id": "a", "endpoint_id": "e", "search": "bikes"}
+
+
+class TestRunChangesUnit(_Env, ToolsUnitTests):
+    @property
+    def tool_constructor(self) -> Type[CleanedWebRunChanges]:
+        return CleanedWebRunChanges
+
+    @property
+    def tool_invoke_params_example(self) -> Dict[str, Any]:
+        return {"run_id": "0123456789abcdef0123456789abcdef", "on": ["new"]}

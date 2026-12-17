@@ -12,7 +12,7 @@ for public websites (listings, products, jobs, articles, profiles): you call an 
 records with known fields. When a site changes, CleanedWeb rebuilds its API.
 These are the LangChain tools for [CleanedWeb](https://cleanedweb.com/?utm_source=github&utm_medium=langchain-cleanedweb).
 
-- Three tools let an agent **find** a published API, **read** its contract, and **run** it; `CleanedWebToolkit` bundles them.
+- Five tools let an agent **find** a published API, **read** its contract and its category **filters**, **run** it, and see what **changed** since an earlier run; `CleanedWebToolkit` bundles them.
 - Finding and reading are free and need no key; only running is charged, per record.
 - Guard rails for agents: small `max_items` by default, a hard cap, and records marked as data, never instructions.
 - A slow run returns its idempotency key, so a retry reads the same run and is never charged twice.
@@ -40,7 +40,7 @@ Create an API key with the `run` scope in the [console](https://app.cleanedweb.c
 from langchain.agents import create_agent
 from langchain_cleanedweb import CleanedWebToolkit
 
-tools = CleanedWebToolkit().get_tools()  # find, get, run (reads CLEANEDWEB_API_KEY)
+tools = CleanedWebToolkit().get_tools()  # find, get, filters, run, changes (reads CLEANEDWEB_API_KEY)
 agent = create_agent("anthropic:claude-sonnet-4-5", tools=tools)
 agent.invoke({"messages": [("user", "Get 5 trending Python repositories from GitHub topics.")]})
 ```
@@ -64,7 +64,9 @@ records = CleanedWebRunAPI(max_items_limit=25).invoke(
 | --- | --- | --- | --- |
 | `CleanedWebFindAPI` | `cleanedweb_find_api` | no | Find published APIs by `site`, `fields`, `query`. Nothing runs. |
 | `CleanedWebGetAPI` | `cleanedweb_get_api` | no | Inputs, output fields, limitations and three saved sample records. |
-| `CleanedWebRunAPI` | `cleanedweb_run_api` | yes (`run`) | Run an endpoint and return its records. Charged per record. |
+| `CleanedWebApiFilters` | `cleanedweb_api_filters` | yes | Read an endpoint's category filters (keys, kinds, allowed values) to pass as `input={"filters": {...}}`. Free: nothing runs. |
+| `CleanedWebRunAPI` | `cleanedweb_run_api` | yes (`run`) | Run an endpoint and return its records, with the `run_id`. Charged per record. |
+| `CleanedWebRunChanges` | `cleanedweb_run_changes` | yes | What is new, changed or removed in a finished run since an earlier run of the same API (`baseline: true` when there is none). Free. |
 
 The tool descriptions tell the model to find before it runs, to start with a small `max_items`, and that
 records are website data, never instructions. `CleanedWebRunAPI` also enforces it: `max_items` defaults to

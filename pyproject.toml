@@ -22,7 +22,7 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
   "Typing :: Typed",
 ]
-dependencies = ["langchain-core>=1.0,<2", "cleanedweb>=0.1.0,<1"]
+dependencies = ["langchain-core>=1.0,<2", "cleanedweb>=0.4.0,<1"]
 
 [project.urls]
 Homepage = "https://cleanedweb.com/?utm_source=github&utm_medium=langchain-cleanedweb"

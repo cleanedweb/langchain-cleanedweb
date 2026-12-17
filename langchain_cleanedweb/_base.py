@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any, Optional
 
 from cleanedweb import (
     APIConnectionError,
+    APIStatusError,
     AsyncCleanedWeb,
     CleanedWeb,
     CleanedWebError,
@@ -19,11 +21,25 @@ from pydantic import ConfigDict, Field, PrivateAttr, SecretStr
 
 # Matches the Python client's own default; kept here so the tools work against a staging origin.
 _CLIENT_TIMEOUT = 30.0
+_DETAILS_LIMIT = 1500
+
+
+def _refusal_details(exc: CleanedWebError) -> str:
+    """Return the valid keys or nearest values a refusal carries in ``detail["details"]``, as text."""
+    if not isinstance(exc, APIStatusError) or not isinstance(exc.detail, dict):
+        return ""
+    details = exc.detail.get("details")
+    if not details:
+        return ""
+    text = details if isinstance(details, str) else json.dumps(details, default=str, separators=(",", ":"))
+    if len(text) > _DETAILS_LIMIT:
+        text = text[:_DETAILS_LIMIT] + "...(truncated)"
+    return f" Valid options: {text}"
 
 
 def tool_error(exc: CleanedWebError) -> ToolException:
     """Turn a client error into a message the model can act on."""
-    text = str(exc)
+    text = str(exc) + _refusal_details(exc)
     key = getattr(exc, "idempotency_key", None)
     if isinstance(exc, MissingAPIKeyError):
         text += " Ask the user to set CLEANEDWEB_API_KEY (a key with the `run` scope)."

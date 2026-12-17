@@ -3,7 +3,13 @@
 from importlib import metadata
 
 from .toolkit import CleanedWebToolkit
-from .tools import CleanedWebFindAPI, CleanedWebGetAPI, CleanedWebRunAPI
+from .tools import (
+    CleanedWebApiFilters,
+    CleanedWebFindAPI,
+    CleanedWebGetAPI,
+    CleanedWebRunAPI,
+    CleanedWebRunChanges,
+)
 
 try:
     __version__ = metadata.version(__package__ or "langchain-cleanedweb")
@@ -12,9 +18,11 @@ except metadata.PackageNotFoundError:  # not installed (e.g. run from a source c
 del metadata
 
 __all__ = [
+    "CleanedWebApiFilters",
     "CleanedWebFindAPI",
     "CleanedWebGetAPI",
     "CleanedWebRunAPI",
+    "CleanedWebRunChanges",
     "CleanedWebToolkit",
     "__version__",
 ]

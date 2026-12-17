@@ -1,4 +1,4 @@
-"""A toolkit bundling the CleanedWeb find, get and run tools."""
+"""A toolkit bundling the CleanedWeb find, get, filters, run and changes tools."""
 
 from __future__ import annotations
 
@@ -8,7 +8,13 @@ from langchain_core.tools import BaseTool, BaseToolkit
 from langchain_core.utils import secret_from_env
 from pydantic import ConfigDict, Field, SecretStr
 
-from .tools import CleanedWebFindAPI, CleanedWebGetAPI, CleanedWebRunAPI
+from .tools import (
+    CleanedWebApiFilters,
+    CleanedWebFindAPI,
+    CleanedWebGetAPI,
+    CleanedWebRunAPI,
+    CleanedWebRunChanges,
+)
 
 
 class CleanedWebToolkit(BaseToolkit):
@@ -26,9 +32,10 @@ class CleanedWebToolkit(BaseToolkit):
             from langchain_cleanedweb import CleanedWebToolkit
 
             toolkit = CleanedWebToolkit()
-            tools = toolkit.get_tools()  # find, get, run
+            tools = toolkit.get_tools()  # find, get, filters, run, changes
 
-    Pass ``read_only=True`` to leave out the run tool (find and read only, nothing is charged).
+    Pass ``read_only=True`` to leave out the run tool (nothing is charged). The run-changes tool reads
+    earlier runs only, so it stays.
     """
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
@@ -42,9 +49,13 @@ class CleanedWebToolkit(BaseToolkit):
     client: Optional[Any] = Field(default=None, exclude=True)
 
     def get_tools(self) -> List[BaseTool]:
-        """Return the find and get tools, plus the run tool unless ``read_only``."""
+        """Return the find, get, filters and changes tools, plus the run tool unless ``read_only``."""
         shared: dict[str, Any] = {"api_key": self.api_key, "base_url": self.base_url, "client": self.client}
-        tools: List[BaseTool] = [CleanedWebFindAPI(**shared), CleanedWebGetAPI(**shared)]
+        tools: List[BaseTool] = [
+            CleanedWebFindAPI(**shared),
+            CleanedWebGetAPI(**shared),
+            CleanedWebApiFilters(**shared),
+        ]
         if not self.read_only:
             tools.append(
                 CleanedWebRunAPI(
@@ -54,4 +65,5 @@ class CleanedWebToolkit(BaseToolkit):
                     wait_seconds=self.wait_seconds,
                 )
             )
+        tools.append(CleanedWebRunChanges(**shared))
         return tools

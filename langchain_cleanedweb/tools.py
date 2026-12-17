@@ -10,10 +10,20 @@ from langchain_core.tools import ToolException
 from pydantic import BaseModel, Field
 
 from ._base import CleanedWebBaseTool, tool_error
-from ._descriptions import FIND_DESCRIPTION, GET_DESCRIPTION, RUN_DESCRIPTION
-from ._format import format_apis, format_contract, format_run
+from ._descriptions import (
+    CHANGES_DESCRIPTION,
+    FILTERS_DESCRIPTION,
+    FIND_DESCRIPTION,
+    GET_DESCRIPTION,
+    RUN_DESCRIPTION,
+)
+from ._format import format_apis, format_changes, format_contract, format_filters, format_run
 
 __all__ = [
+    "CleanedWebApiFilters",
+    "CleanedWebApiFiltersInput",
+    "CleanedWebRunChanges",
+    "CleanedWebRunChangesInput",
     "CleanedWebFindAPI",
     "CleanedWebFindInput",
     "CleanedWebGetAPI",
@@ -62,6 +72,39 @@ class CleanedWebRunInput(BaseModel):
             "Omit for a new run (one is generated and returned). To read a run that is still going, "
             "repeat the same call with the idempotency_key the result returned."
         ),
+    )
+
+
+class CleanedWebApiFiltersInput(BaseModel):
+    """Input for :class:`CleanedWebApiFilters`."""
+
+    api_id: str = Field(description="The api_id from cleanedweb_find_api.")
+    endpoint_id: str = Field(description="The endpoint_id from cleanedweb_find_api or cleanedweb_get_api.")
+    category: Optional[str] = Field(
+        default=None, description="A category value from an earlier call's `category.children`."
+    )
+    search: Optional[str] = Field(
+        default=None, description="Words for what you want, e.g. 'mountain bike'; suggests categories."
+    )
+    filters: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description="Filters chosen so far, {key: value}; narrows the values of dependent filters.",
+    )
+
+
+class CleanedWebRunChangesInput(BaseModel):
+    """Input for :class:`CleanedWebRunChanges`."""
+
+    run_id: str = Field(description="The run_id of a finished run, from cleanedweb_run_api.")
+    against: Optional[str] = Field(
+        default=None,
+        description="run_id of the earlier run to compare with. Omit for the newest earlier finished run.",
+    )
+    fields: Optional[List[str]] = Field(
+        default=None, description="Record field paths to watch for 'changed'. Omit for every field."
+    )
+    on: Optional[List[str]] = Field(
+        default=None, description="Only these events: any of 'new', 'changed', 'removed'. Omit for all."
     )
 
 
@@ -244,3 +287,108 @@ class CleanedWebRunAPI(CleanedWebBaseTool):
         except ValueError as exc:  # e.g. an idempotency key the client refuses to send
             raise ToolException(str(exc)) from exc
         return format_run(result)
+
+
+class CleanedWebApiFilters(CleanedWebBaseTool):
+    """Read an endpoint's category filters (keys, kinds, allowed values). Needs ``CLEANEDWEB_API_KEY``.
+
+    The call is free: one live page read, nothing runs.
+
+    Invoke:
+        .. code-block:: python
+
+            from langchain_cleanedweb import CleanedWebApiFilters
+
+            CleanedWebApiFilters().invoke(
+                {
+                    "api_id": "generated_14bb1c4fe0522abca4438280",
+                    "endpoint_id": "generated_14bb1c4fe0522abca4438280_search",
+                }
+            )
+    """
+
+    name: str = "cleanedweb_api_filters"
+    description: str = FILTERS_DESCRIPTION
+    args_schema: Type[BaseModel] = CleanedWebApiFiltersInput
+
+    def _run(
+        self,
+        api_id: str,
+        endpoint_id: str,
+        category: Optional[str] = None,
+        search: Optional[str] = None,
+        filters: Optional[Dict[str, Any]] = None,
+        run_manager: Optional[CallbackManagerForToolRun] = None,
+    ) -> Dict[str, Any]:
+        try:
+            result = self._client().catalog.filters(
+                api_id, endpoint_id, category=category, search=search, filters=filters
+            )
+        except CleanedWebError as exc:
+            raise tool_error(exc) from exc
+        return format_filters(result)
+
+    async def _arun(
+        self,
+        api_id: str,
+        endpoint_id: str,
+        category: Optional[str] = None,
+        search: Optional[str] = None,
+        filters: Optional[Dict[str, Any]] = None,
+        run_manager: Optional[AsyncCallbackManagerForToolRun] = None,
+    ) -> Dict[str, Any]:
+        try:
+            async with self._async_client() as client:
+                result = await client.catalog.filters(
+                    api_id, endpoint_id, category=category, search=search, filters=filters
+                )
+        except CleanedWebError as exc:
+            raise tool_error(exc) from exc
+        return format_filters(result)
+
+
+class CleanedWebRunChanges(CleanedWebBaseTool):
+    """What is new, changed or removed since an earlier run of the same API. Needs ``CLEANEDWEB_API_KEY``.
+
+    Reads only: nothing runs and nothing is charged.
+
+    Invoke:
+        .. code-block:: python
+
+            from langchain_cleanedweb import CleanedWebRunChanges
+
+            CleanedWebRunChanges().invoke({"run_id": "0123456789abcdef0123456789abcdef", "on": ["new"]})
+    """
+
+    name: str = "cleanedweb_run_changes"
+    description: str = CHANGES_DESCRIPTION
+    args_schema: Type[BaseModel] = CleanedWebRunChangesInput
+
+    def _run(
+        self,
+        run_id: str,
+        against: Optional[str] = None,
+        fields: Optional[List[str]] = None,
+        on: Optional[List[str]] = None,
+        run_manager: Optional[CallbackManagerForToolRun] = None,
+    ) -> Dict[str, Any]:
+        try:
+            result = self._client().runs.changes(run_id, against=against, fields=fields, on=on)
+        except CleanedWebError as exc:
+            raise tool_error(exc) from exc
+        return format_changes(result)
+
+    async def _arun(
+        self,
+        run_id: str,
+        against: Optional[str] = None,
+        fields: Optional[List[str]] = None,
+        on: Optional[List[str]] = None,
+        run_manager: Optional[AsyncCallbackManagerForToolRun] = None,
+    ) -> Dict[str, Any]:
+        try:
+            async with self._async_client() as client:
+                result = await client.runs.changes(run_id, against=against, fields=fields, on=on)
+        except CleanedWebError as exc:
+            raise tool_error(exc) from exc
+        return format_changes(result)
